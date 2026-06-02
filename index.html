@@ -1413,36 +1413,49 @@ function renderGistSetup(){
         Sync is active. Your state saves to GitHub Gist automatically on every change.
       </div>
       <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--rad);padding:.75rem 1rem;font-family:var(--mono);font-size:11px;color:var(--text3);margin-bottom:.75rem">
-        Gist ID: <span style="color:var(--text2)">${gistId}</span><br>
-        Token: <span style="color:var(--text2)">${'•'.repeat(8)+token.slice(-4)}</span>
+        <div style="margin-bottom:.4rem">Token: <span style="color:var(--text2)">${'•'.repeat(8)+token.slice(-4)}</span></div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span>Gist ID:</span>
+          <input readonly value="${gistId}" id="gist-id-display"
+            style="flex:1;background:transparent;border:1px solid var(--border);border-radius:3px;padding:2px 6px;font-family:var(--mono);font-size:11px;color:var(--text2);cursor:text">
+          <button class="btn" style="padding:2px 8px;font-size:10px" onclick="
+            const el=document.getElementById('gist-id-display');
+            el.select(); document.execCommand('copy');
+            this.textContent='Copied!'; setTimeout(()=>this.textContent='Copy',1500)
+          ">Copy</button>
+        </div>
+        <div style="margin-top:.4rem;font-size:10px;color:var(--text3)">
+          On a new device: go to Export / import, paste your token and this Gist ID into the "Connect to existing Gist" fields below.
+        </div>
       </div>
       <div class="btn-row">
         <button class="btn btn-accent" onclick="gistSave()">Save to Gist now</button>
         <button class="btn" onclick="gistLoad()">Load from Gist</button>
         <button class="btn btn-danger" onclick="clearGistCreds()">Disconnect</button>
-      </div>
-      <div style="font-size:11px;font-family:var(--mono);color:var(--text3);margin-top:.75rem;line-height:1.6">
-        On a new device: open the app URL, go to Export / import, enter your token and Gist ID below.
-      </div>
-      <div style="margin-top:.75rem;display:flex;gap:6px;flex-wrap:wrap">
-        <input class="sync-input" placeholder="Token (new device)" id="existing-token" style="flex:1;max-width:280px">
-        <input class="sync-input" placeholder="Gist ID (new device)" id="existing-gist" style="flex:1;max-width:280px">
-        <button class="btn" onclick="connectExisting()">Connect</button>
       </div>`;
   } else {
     root.innerHTML = `
       <div class="sync-setup">
-        <div class="sync-setup-title">Connect GitHub Gist sync</div>
-        <div class="sync-setup-sub">Your state will save to a private GitHub Gist automatically. Works across all browsers and devices. Free, no request limits for personal use.</div>
-        <div class="sync-steps">
-          1. Go to <a href="https://github.com/settings/tokens/new" target="_blank">github.com/settings/tokens/new</a><br>
-          2. Name it "DE Learning System"<br>
-          3. Under scopes, check <strong style="color:var(--text2)">gist</strong> only<br>
-          4. Click Generate token and copy it<br>
-          5. Paste it below and click Connect
+        <div class="sync-setup-title">Connect to existing Gist</div>
+        <div class="sync-setup-sub">Already set up on another device? Paste your token and Gist ID here to load your data and keep syncing.</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:.5rem">
+          <input class="sync-input" id="existing-token" placeholder="GitHub personal access token" type="password" style="flex:1;min-width:180px">
+          <input class="sync-input" id="existing-gist" placeholder="Gist ID" style="flex:1;min-width:160px">
         </div>
-        <input class="sync-input" id="new-token-input" placeholder="Paste your GitHub personal access token here" type="password">
-        <button class="btn btn-accent" onclick="connectNewToken()">Connect and create Gist</button>
+        <button class="btn btn-accent" onclick="connectExisting()">Connect and load from Gist</button>
+
+        <div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border)">
+          <div class="sync-setup-title" style="font-size:11px;color:var(--text3)">First time? Create a new Gist</div>
+          <div class="sync-setup-sub" style="font-size:11px">No existing Gist yet. This will create a new private Gist and save your current local state to it.</div>
+          <div class="sync-steps">
+            1. Go to <a href="https://github.com/settings/tokens/new" target="_blank">github.com/settings/tokens/new</a><br>
+            2. Name it "DE Learning System"<br>
+            3. Under scopes, check <strong style="color:var(--text2)">gist</strong> only<br>
+            4. Click Generate token, copy it, paste below
+          </div>
+          <input class="sync-input" id="new-token-input" placeholder="Paste your GitHub personal access token here" type="password">
+          <button class="btn" onclick="connectNewToken()" style="margin-top:.4rem">Create new Gist and connect</button>
+        </div>
       </div>`;
   }
 }
