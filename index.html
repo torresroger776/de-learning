@@ -569,46 +569,23 @@ function buildQueue(){
       done:false});
   });
 
-  // 2. Carry-forward recall — time-bound
-  if(t.pendingRecallWarning&&t.pendingRecallSkillId!=null){
-    var cfSid=t.pendingRecallSkillId;
-    var cfUidx=t.pendingRecallUnitIndex;
-    var cfUnits=getUnits(cfSid)||[];
-    var cfUnit=cfUnits[cfUidx];
-    var recallKey=cfSid+"-"+cfUidx+"-recall";
-    if(cfUnit&&!t.completedSteps.includes(recallKey)){
-      tasks.push({id:"cfr-"+cfSid+"-"+cfUidx,kind:"carryforward",skillId:cfSid,unitIndex:cfUidx,
-        title:"Recall overdue: "+cfUnit.name,
-        desc:"You consumed this unit without recalling. Do this before anything new. Memory decays fast.",
-        type:"review",mins:10,isFirst:true,isWarn:true,
-        steps:["Close all material.",
-          "Blank doc: dump everything you remember about "+cfUnit.name+".",
-          "Write: The main thing this taught me is ___.",
-          "List every question mark. Reopen and check what you missed.",
-          "Mark complete here. This fulfills the Recall step."],
-        done:false});
-    } else if(!cfUnit){
-      S.today.pendingRecallWarning=false;
-      S.today.pendingRecallSkillId=null;
-      S.today.pendingRecallUnitIndex=null;
-      saveLocal();
-    }
-  }
-
-  // 3. Next skill by weighted rotation
+  // 2/3. Next skill by weighted rotation — show every remaining step of the
+  // active unit's cycle today, not just the next one. Computed before the
+  // carry-forward check so we can detect overlap and avoid a duplicate card.
   var sid=getNextSkillId();
+  var unitStepTasks=[];
   if(sid){
     var sp=getSP(sid);
     var units=getUnits(sid);
     if(units.length===0){
-      tasks.push({id:"setup-"+sid,kind:"info",
+      unitStepTasks.push({id:"setup-"+sid,kind:"info",
         title:"Add units for "+sid,
         desc:"Go to the Units tab to add course sections or chapters for this skill.",
         type:"plan",mins:5,isFirst:true,
         steps:["Go to Units tab, find "+sid+", and add units using the add unit button."],
         done:false});
     } else if(sp.currentUnitIndex>=units.length&&!sp.phaseDone&&!sp.synthesisDone){
-      tasks.push({id:sid+"-phasedecision",kind:"phase-decision",skillId:sid,
+      unitStepTasks.push({id:sid+"-phasedecision",kind:"phase-decision",skillId:sid,
         title:"All current units done for "+sid,
         desc:"Finished every unit added so far. Add more material or close this phase.",
         type:"plan",mins:5,isFirst:true,
@@ -617,7 +594,7 @@ function buildQueue(){
         done:false});
     } else if(sp.currentUnitIndex>=units.length&&sp.phaseDone&&!sp.synthesisDone){
       var synKey=sid+"-synthesis";
-      tasks.push({id:synKey,kind:"synthesis",skillId:sid,
+      unitStepTasks.push({id:synKey,kind:"synthesis",skillId:sid,
         title:"Synthesize: "+sid,
         desc:"Phase closed. Complete the synthesis before moving on or adding more units.",
         type:"notes",mins:45,isFirst:true,
@@ -633,8 +610,8 @@ function buildQueue(){
       var unit=units[uidx];
       var doneSteps=CYCLE_STEPS.filter(function(s){return t.completedSteps.includes(sid+"-"+uidx+"-"+s);});
       var lastIdx=doneSteps.length>0?CYCLE_STEPS.indexOf(doneSteps[doneSteps.length-1]):-1;
-      if(lastIdx<CYCLE_STEPS.length-1){
-        var step=CYCLE_STEPS[lastIdx+1];
+      for(var si=lastIdx+1;si<CYCLE_STEPS.length;si++){
+        var step=CYCLE_STEPS[si];
         var sm=STEP_META[step];
         var key=sid+"-"+uidx+"-"+step;
         var desc="";
@@ -682,7 +659,7 @@ function buildQueue(){
             "Mark any still-open questions for a later session.",
             "Mark complete below. Spaced recall checks will be scheduled at 3, 7, and 21 days."];
         }
-        tasks.push({id:key,kind:"cycle-step",skillId:sid,unitIndex:uidx,step:step,
+        unitStepTasks.push({id:key,kind:"cycle-step",skillId:sid,unitIndex:uidx,step:step,
           title:sm.label+": "+unit.name+" ["+sid+"]",
           desc:desc,type:sm.type,mins:sm.mins||unit.est,
           isFirst:sm.isFirst||false,steps:steps,ai:ai,
@@ -690,6 +667,46 @@ function buildQueue(){
       }
     }
   }
+
+  // Carry-forward recall — only shown as a separate, urgent card when it is
+  // NOT already covered by today's unit step list above (e.g. the rotation
+  // moved to a different skill, or a day boundary reset today's step history).
+  // If it IS already covered, just flag that existing card as urgent instead
+  // of pushing a second one.
+  if(t.pendingRecallWarning&&t.pendingRecallSkillId!=null){
+    var cfSid=t.pendingRecallSkillId;
+    var cfUidx=t.pendingRecallUnitIndex;
+    var matchTask=unitStepTasks.find(function(tk){
+      return tk.kind==="cycle-step"&&tk.step==="recall"&&tk.skillId===cfSid&&tk.unitIndex===cfUidx;
+    });
+    if(matchTask){
+      matchTask.isWarn=true;
+      matchTask.isFirst=true;
+    } else {
+      var cfUnits=getUnits(cfSid)||[];
+      var cfUnit=cfUnits[cfUidx];
+      var recallKey=cfSid+"-"+cfUidx+"-recall";
+      if(cfUnit&&!t.completedSteps.includes(recallKey)){
+        tasks.push({id:"cfr-"+cfSid+"-"+cfUidx,kind:"carryforward",skillId:cfSid,unitIndex:cfUidx,
+          title:"Recall overdue: "+cfUnit.name,
+          desc:"You consumed this unit without recalling. Do this before anything new. Memory decays fast.",
+          type:"review",mins:10,isFirst:true,isWarn:true,
+          steps:["Close all material.",
+            "Blank doc: dump everything you remember about "+cfUnit.name+".",
+            "Write: The main thing this taught me is ___.",
+            "List every question mark. Reopen and check what you missed.",
+            "Mark complete here. This fulfills the Recall step."],
+          done:false});
+      } else if(!cfUnit){
+        S.today.pendingRecallWarning=false;
+        S.today.pendingRecallSkillId=null;
+        S.today.pendingRecallUnitIndex=null;
+        saveLocal();
+      }
+    }
+  }
+
+  tasks=tasks.concat(unitStepTasks);
 
   // 4. Build session every 4 completed cycles across active batch
   var activeBatch=getActiveBatch();
