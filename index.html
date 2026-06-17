@@ -812,14 +812,14 @@ function renderToday(){
     // Extra action button for phase-decision cards
     const extraBtn=task.kind==="phase-decision"
       ?`<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn btn-accent" onclick="closePhase(${JSON.stringify(task.skillId)})">Close phase &amp; synthesize →</button>
+          <button class="btn btn-accent" onclick='closePhase(${JSON.stringify(task.skillId)})'>Close phase &amp; synthesize →</button>
           <button class="btn" onclick="go('units',document.querySelector('.nav-item:nth-child(5)'))">Add more units →</button>
         </div>`
       :'';
 
     return`<div class="task-card${task.isFirst?' card-first':''}${task.isWarn?' card-warn':''}${task.done?' card-done':''}">
       <div class="tc-top">
-        <div class="tc-check${task.done?' checked':''}" onclick="${onCheck}" role="checkbox" aria-checked="${task.done}" aria-label="Mark complete">✓</div>
+        <div class="tc-check${task.done?' checked':''}" onclick='${onCheck}' role="checkbox" aria-checked="${task.done}" aria-label="Mark complete">✓</div>
         <div class="tc-body">
           <div class="tc-title">${task.title}</div>
           ${warnBox}
@@ -829,7 +829,7 @@ function renderToday(){
             <span class="chip ${tChip[task.type]||'ch-plan'}">${tLabel[task.type]||task.type}</span>
             ${firstChip}
           </div>
-          <button class="expand-btn" id="expbtn-${task.id}" onclick="toggleSteps(${JSON.stringify(task.id)})">show steps</button>
+          <button class="expand-btn" id="expbtn-${task.id}" onclick='toggleSteps(${JSON.stringify(task.id)})'>show steps</button>
           <div class="tc-steps" id="steps-${CSS.escape(task.id)}">${stepsHtml}${aiHtml}</div>
           ${extraBtn}
         </div>
