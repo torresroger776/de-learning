@@ -206,7 +206,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14
 <div class="shell">
 <nav class="sidebar">
   <div class="sidebar-logo">
-    <div class="logo-tag">v2.7</div>
+    <div class="logo-tag">v2.8</div>
     <div class="logo-title">DE<br><span class="logo-accent">Learning</span></div>
   </div>
   <div class="nav-section">Daily</div>
@@ -517,12 +517,13 @@ function getNextSkillId(){
     const sp=getSP(sk.id);
     const units=getUnits(sk.id);
     if(units.length===0) return;
+    if(sp.priority===0) return;
     if(sp.currentUnitIndex>=units.length&&!sp.phaseDone&&!sp.synthesisDone) return;
     const ratio=(sp.sessionsThisBatch||0)/(sp.priority||1);
     if(ratio<bestRatio){bestRatio=ratio;best=sk.id;}
   });
   if(!best){
-    const fb=batch.skills.find(function(sk){return getUnits(sk.id).length>0;});
+    const fb=batch.skills.find(function(sk){return getUnits(sk.id).length>0&&getSP(sk.id).priority!==0;});
     if(fb) best=fb.id;
   }
   return best;
@@ -1067,7 +1068,7 @@ function renderSkillsBatch(bi){
       <div class="stages-auto">${stagesHtml}</div>
       <div class="sk-acts">
         <button class="act" onclick="toggleNotes(this)">notes</button>
-        ${S.batches[bi].id===S.activeBatchId?`<span style="font-size:10px;font-family:var(--mono);color:var(--text3);display:flex;align-items:center;gap:5px">priority <input type="range" min="1" max="5" value="${getSP(sk.id).priority||3}" style="width:56px;cursor:pointer;accent-color:var(--accent)" oninput="setPriority('${sk.id}',this.value)"> <span id="pri-${sk.id}">${getSP(sk.id).priority||3}</span></span>`:""}
+        ${S.batches[bi].id===S.activeBatchId?`<span style="font-size:10px;font-family:var(--mono);color:var(--text3);display:flex;align-items:center;gap:5px">priority <input type="range" min="0" max="5" value="${getSP(sk.id).priority}" style="width:64px;cursor:pointer;accent-color:var(--accent)" oninput="setPriority('${sk.id}',this.value)"> <span id="pri-${sk.id}">${getSP(sk.id).priority===0?"off":getSP(sk.id).priority}</span></span>`:""}
         <button class="act" style="margin-left:auto;color:var(--red)" onclick="removeSkill(${bi},${si})">remove</button>
       </div>
       <div class="notes-wrap"><textarea class="nta" placeholder="Notes, links, insights..." onchange="saveSkNote(${bi},${si},this.value)">${sk.notes||""}</textarea></div>`;
@@ -1076,9 +1077,13 @@ function renderSkillsBatch(bi){
 }
 
 function setPriority(skillId,val){
-  var sp=getSP(skillId);sp.priority=parseInt(val);
-  var el=document.getElementById("pri-"+skillId);if(el)el.textContent=val;
+  var sp=getSP(skillId);
+  var p=parseInt(val);
+  if(isNaN(p))p=3;
+  sp.priority=p;
+  var el=document.getElementById("pri-"+skillId);if(el)el.textContent=(p===0?"off":p);
   save();
+  renderToday();
 }
 function setActive(id){S.activeSkillId=id;S.today.pendingRecallWarning=false;S.today.pendingRecallSkillId=null;S.today.pendingRecallUnitIndex=null;saveLocal();renderSkillsAll();renderToday();}
 function activateAsyncUnit(skillId,unitIndex){
