@@ -206,7 +206,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14
 <div class="shell">
 <nav class="sidebar">
   <div class="sidebar-logo">
-    <div class="logo-tag">v2.8</div>
+    <div class="logo-tag">v2.9</div>
     <div class="logo-title">DE<br><span class="logo-accent">Learning</span></div>
   </div>
   <div class="nav-section">Daily</div>
@@ -575,7 +575,55 @@ function buildQueue(){
   // carry-forward check so we can detect overlap and avoid a duplicate card.
   var sid=getNextSkillId();
   var unitStepTasks=[];
-  if(sid){
+
+  // Reading book participates in the rotation: on its turn it REPLACES the
+  // skill unit for this slot rather than adding an extra card. Cadence: every
+  // READING_INTERVAL-th completed cycle it is the book's turn. A book chapter
+  // already in progress today keeps the slot until the chapter is finished, so
+  // its 4-step cycle is never interrupted by a skill unit.
+  var READING_INTERVAL=3;
+  var rdg=S.reading||{books:[],activeBookId:null};
+  var rBookId=rdg.activeBookId;
+  var rBook=rBookId?(rdg.books||[]).find(function(b){return b.id===rBookId;}):null;
+  var bookSlot=false;
+  var rIdx=-1, rChap=null;
+  if(rBook){
+    if(!S.readingProgress) S.readingProgress={};
+    if(!S.readingProgress[rBookId]) S.readingProgress[rBookId]={currentChapterIndex:0,chaptersCompleted:0};
+    rIdx=S.readingProgress[rBookId].currentChapterIndex;
+    var rChapters=rBook.chapters||[];
+    if(rIdx<rChapters.length){
+      rChap=rChapters[rIdx];
+      var RSTEPS=["prime","consume","recall","notes"];
+      var chapStartedToday=RSTEPS.some(function(s){return t.completedSteps.includes("reading-"+rBookId+"-"+rIdx+"-"+s);});
+      var isBookTurn=S.sessionCount>0&&S.sessionCount%READING_INTERVAL===0;
+      if(chapStartedToday||isBookTurn) bookSlot=true;
+    }
+  }
+
+  if(bookSlot){
+    // Build the book chapter's cycle steps (remaining steps of current chapter)
+    var RSTEPS=["prime","consume","recall","notes"];
+    var rLabel={prime:"Prime",consume:"Consume",recall:"Recall",notes:"Write note"};
+    var doneRSteps=RSTEPS.filter(function(s){return t.completedSteps.includes("reading-"+rBookId+"-"+rIdx+"-"+s);});
+    var lastR=doneRSteps.length>0?RSTEPS.indexOf(doneRSteps[doneRSteps.length-1]):-1;
+    for(var ri=lastR+1;ri<RSTEPS.length;ri++){
+      var rStep=RSTEPS[ri];
+      var rKey="reading-"+rBookId+"-"+rIdx+"-"+rStep;
+      var rMins=rStep==="consume"?rChap.est:rStep==="prime"?5:rStep==="recall"?10:15;
+      var rSteps=rStep==="prime"?
+        ["Scan chapter title and headings only, about 2 minutes.","Write: I expect this chapter to cover ___.","Open the chapter."]:
+        rStep==="consume"?["Read "+rChap.name+" linearly. Flag question marks and exclamation marks. Finish before Recall."]:
+        rStep==="recall"?["Close the book. Recall dump on a blank doc, 5 to 8 minutes. Check what you missed."]:
+        ["Write a brief note: main idea, 1 to 2 concepts in your own words, one work connection."];
+      unitStepTasks.push({id:rKey,kind:"reading-step",rBookId:rBookId,rIdx:rIdx,step:rStep,
+        title:"[Reading] "+rLabel[rStep]+": "+rChap.name,
+        desc:rBook.title+(rBook.author?" by "+rBook.author:""),
+        type:"book",mins:rMins,isFirst:rStep==="prime",
+        steps:rSteps,ai:null,
+        done:t.completedSteps.includes(rKey)});
+    }
+  } else if(sid){
     var sp=getSP(sid);
     var units=getUnits(sid);
     if(units.length===0){
@@ -728,41 +776,7 @@ function buildQueue(){
     }
   }
 
-  // 5. Book chapter every 3 completed cycles
-  var rdg=S.reading||{books:[],activeBookId:null};
-  var rBookId=rdg.activeBookId;
-  if(rBookId&&S.sessionCount>0&&S.sessionCount%3===0){
-    var rBook=(rdg.books||[]).find(function(b){return b.id===rBookId;});
-    if(rBook){
-      if(!S.readingProgress) S.readingProgress={};
-      if(!S.readingProgress[rBookId]) S.readingProgress[rBookId]={currentChapterIndex:0,chaptersCompleted:0};
-      var rIdx=S.readingProgress[rBookId].currentChapterIndex;
-      var rChapters=rBook.chapters||[];
-      if(rIdx<rChapters.length){
-        var rChap=rChapters[rIdx];
-        var RSTEPS=["prime","consume","recall","notes"];
-        var doneRSteps=RSTEPS.filter(function(s){return t.completedSteps.includes("reading-"+rBookId+"-"+rIdx+"-"+s);});
-        var lastR=doneRSteps.length>0?RSTEPS.indexOf(doneRSteps[doneRSteps.length-1]):-1;
-        if(lastR<RSTEPS.length-1){
-          var rStep=RSTEPS[lastR+1];
-          var rKey="reading-"+rBookId+"-"+rIdx+"-"+rStep;
-          var rLabel={prime:"Prime",consume:"Consume",recall:"Recall",notes:"Write note"};
-          var rMins=rStep==="consume"?rChap.est:rStep==="prime"?5:rStep==="recall"?10:15;
-          var rSteps=rStep==="prime"?
-            ["Scan chapter title and headings only, about 2 minutes.","Write: I expect this chapter to cover ___.","Open the chapter."]:
-            rStep==="consume"?["Read linearly. Flag question marks and exclamation marks. Finish before Recall."]:
-            rStep==="recall"?["Close the book. Recall dump on a blank doc, 5 to 8 minutes. Check what you missed."]:
-            ["Write a brief note: main idea, 1 to 2 concepts in your own words, one work connection."];
-          tasks.push({id:rKey,kind:"reading-step",rBookId:rBookId,rIdx:rIdx,step:rStep,
-            title:"[Reading] "+rLabel[rStep]+": "+rChap.name,
-            desc:rBook.title+(rBook.author?" by "+rBook.author:""),
-            type:"book",mins:rMins,isFirst:false,
-            steps:rSteps,ai:null,
-            done:t.completedSteps.includes(rKey)});
-        }
-      }
-    }
-  }
+  // 5. (Book chapter now handled inside the rotation slot above.)
 
   // 6. Async unit
   var asyncSid=S.today.asyncSkillId;
@@ -964,8 +978,11 @@ function markReadingStep(rBookId,rIdx,step,taskId){
     if(!S.readingProgress[rBookId])S.readingProgress[rBookId]={currentChapterIndex:0,chaptersCompleted:0};
     S.readingProgress[rBookId].chaptersCompleted++;
     S.readingProgress[rBookId].currentChapterIndex=rIdx+1;
+    // Advance the rotation counter so the next slot returns to skill units
+    // instead of immediately being another book turn.
+    S.sessionCount++;
   }
-  saveLocal(); renderToday(); renderReading();
+  saveLocal(); renderToday(); renderReading(); renderSkillsAll();
 }
 
 function markAsyncStep(skillId,unitIndex,step,taskId){
