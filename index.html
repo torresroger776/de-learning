@@ -115,6 +115,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14
 .sk-name{font-size:13px;font-weight:600;color:var(--text)}
 .sk-tag{font-size:10px;font-family:var(--mono);color:var(--accent);margin-left:6px}
 .sk-sub{font-size:11px;color:var(--text3);margin-top:2px;font-family:var(--mono)}
+.sk-move{font-size:10px;font-family:var(--mono);background:var(--bg3);color:var(--text2);border:1px solid var(--border2);border-radius:4px;padding:1px 4px;cursor:pointer}
 .sk-res{font-size:10px;padding:2px 6px;border-radius:4px;background:var(--bg3);color:var(--text3);border:1px solid var(--border);white-space:nowrap;flex-shrink:0;font-family:var(--mono)}
 .stages-auto{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:7px}
 .stage-pip{font-size:10px;font-family:var(--mono);padding:2px 8px;border-radius:4px;background:var(--bg3);border:1px solid var(--border);color:var(--text3)}
@@ -206,7 +207,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14
 <div class="shell">
 <nav class="sidebar">
   <div class="sidebar-logo">
-    <div class="logo-tag">v2.9</div>
+    <div class="logo-tag">v3.1</div>
     <div class="logo-title">DE<br><span class="logo-accent">Learning</span></div>
   </div>
   <div class="nav-section">Daily</div>
@@ -375,86 +376,7 @@ const DEFAULT_BATCHES=[
   ]}
 ]
 
-const SUGGESTED_UNITS={
-  sql:[
-    {name:"Basic SELECT, filtering, sorting",est:20},
-    {name:"Aggregations & GROUP BY",est:20},
-    {name:"JOINs (all types)",est:30},
-    {name:"Subqueries & CTEs",est:30},
-    {name:"Window functions",est:40},
-    {name:"Snowflake: VARIANT & semi-structured data",est:35},
-    {name:"Snowflake: query optimization & explain plan",est:40},
-    {name:"Snowflake: time travel & cloning",est:25}
-  ],
-  git:[
-    {name:"Getting started & Git basics (Ch1–2)",est:40},
-    {name:"Branching (Ch3)",est:45},
-    {name:"Distributed workflows (Ch5)",est:35},
-    {name:"Git tools: stash, rebase, reset (Ch7)",est:50},
-    {name:"Customizing & Git internals (Ch8–9)",est:40}
-  ],
-  python:[
-    {name:"Pythonic thinking (items 1–10)",est:45},
-    {name:"Lists, dicts, comprehensions (items 11–20)",est:40},
-    {name:"Functions & closures (items 21–28)",est:40},
-    {name:"Classes & interfaces (items 37–46)",est:45},
-    {name:"Concurrency & parallelism (items 52–60)",est:50},
-    {name:"Robustness & testing (items 66–74)",est:45}
-  ],
-  snowflake:[
-    {name:"Architecture overview & virtual warehouses",est:40},
-    {name:"Data loading & unloading",est:40},
-    {name:"Database objects & DDL",est:35},
-    {name:"Access control & RBAC",est:40},
-    {name:"Performance & query optimization",est:50},
-    {name:"Cost management & resource monitors",est:40},
-    {name:"Data sharing & marketplace",est:35}
-  ],
-  azdevops:[
-    {name:"Introduction to Azure DevOps",est:30},
-    {name:"Repos & branching strategies",est:35},
-    {name:"YAML pipelines fundamentals",est:40},
-    {name:"Build pipelines for dbt + SQL",est:45},
-    {name:"Release pipelines & environments",est:40},
-    {name:"Approvals, gates & rollback",est:35},
-    {name:"Integrating Terraform into pipelines",est:40}
-  ],
-  terraform:[
-    {name:"Terraform basics: init, plan, apply",est:40},
-    {name:"HCL configuration language & variables",est:40},
-    {name:"State management & remote backends",est:40},
-    {name:"Modules: creating & using",est:45},
-    {name:"Snowflake provider: databases, schemas, roles",est:45},
-    {name:"Snowflake provider: warehouses & grants",est:40},
-    {name:"CI/CD: Terraform in Azure Pipelines",est:40}
-  ],
-  datamodel:[
-    {name:"Ch1: Dimensional modeling introduction",est:50},
-    {name:"Ch2: Retail sales — fact tables & dimensions",est:55},
-    {name:"Ch3: Inventory — periodic snapshots",est:50},
-    {name:"Ch4: Procurement — accumulating snapshots",est:45},
-    {name:"Ch5: Orders — many-to-many relationships",est:50},
-    {name:"Ch9: HR — slowly changing dimensions",est:55},
-    {name:"Ch17: Enterprise DW bus architecture",est:50},
-    {name:"Ch18: ETL design patterns",est:50}
-  ],
-  agile:[
-    {name:"Scrum Guide: full read + reflection",est:40},
-    {name:"Atlassian: sprints, ceremonies & artifacts",est:35},
-    {name:"Atlassian: Kanban & flow management",est:35},
-    {name:"Atlassian: backlog refinement & estimation",est:35},
-    {name:"Agile for data engineering teams",est:40}
-  ],
-  semanticlayer:[
-    {name:"dbt semantic layer: what it is and why it matters",est:35},
-    {name:"MetricFlow: metrics, dimensions, entities",est:45},
-    {name:"Defining your first semantic model in dbt",est:50},
-    {name:"dbt exposures and contracts for downstream consumers",est:40},
-    {name:"Designing marts for agent consumption: principles",est:45},
-    {name:"Connecting a semantic layer to an AI agent / BI tool",est:55},
-    {name:"Testing and validating your semantic layer",est:40}
-  ]
-};
+// (suggested units removed — user curates resources and units)
 
 // ─── STATE ──────────────────────────────────────────────────────────────────
 function freshState(){
@@ -576,54 +498,7 @@ function buildQueue(){
   var sid=getNextSkillId();
   var unitStepTasks=[];
 
-  // Reading book participates in the rotation: on its turn it REPLACES the
-  // skill unit for this slot rather than adding an extra card. Cadence: every
-  // READING_INTERVAL-th completed cycle it is the book's turn. A book chapter
-  // already in progress today keeps the slot until the chapter is finished, so
-  // its 4-step cycle is never interrupted by a skill unit.
-  var READING_INTERVAL=3;
-  var rdg=S.reading||{books:[],activeBookId:null};
-  var rBookId=rdg.activeBookId;
-  var rBook=rBookId?(rdg.books||[]).find(function(b){return b.id===rBookId;}):null;
-  var bookSlot=false;
-  var rIdx=-1, rChap=null;
-  if(rBook){
-    if(!S.readingProgress) S.readingProgress={};
-    if(!S.readingProgress[rBookId]) S.readingProgress[rBookId]={currentChapterIndex:0,chaptersCompleted:0};
-    rIdx=S.readingProgress[rBookId].currentChapterIndex;
-    var rChapters=rBook.chapters||[];
-    if(rIdx<rChapters.length){
-      rChap=rChapters[rIdx];
-      var RSTEPS=["prime","consume","recall","notes"];
-      var chapStartedToday=RSTEPS.some(function(s){return t.completedSteps.includes("reading-"+rBookId+"-"+rIdx+"-"+s);});
-      var isBookTurn=S.sessionCount>0&&S.sessionCount%READING_INTERVAL===0;
-      if(chapStartedToday||isBookTurn) bookSlot=true;
-    }
-  }
-
-  if(bookSlot){
-    // Build the book chapter's cycle steps (remaining steps of current chapter)
-    var RSTEPS=["prime","consume","recall","notes"];
-    var rLabel={prime:"Prime",consume:"Consume",recall:"Recall",notes:"Write note"};
-    var doneRSteps=RSTEPS.filter(function(s){return t.completedSteps.includes("reading-"+rBookId+"-"+rIdx+"-"+s);});
-    var lastR=doneRSteps.length>0?RSTEPS.indexOf(doneRSteps[doneRSteps.length-1]):-1;
-    for(var ri=lastR+1;ri<RSTEPS.length;ri++){
-      var rStep=RSTEPS[ri];
-      var rKey="reading-"+rBookId+"-"+rIdx+"-"+rStep;
-      var rMins=rStep==="consume"?rChap.est:rStep==="prime"?5:rStep==="recall"?10:15;
-      var rSteps=rStep==="prime"?
-        ["Scan chapter title and headings only, about 2 minutes.","Write: I expect this chapter to cover ___.","Open the chapter."]:
-        rStep==="consume"?["Read "+rChap.name+" linearly. Flag question marks and exclamation marks. Finish before Recall."]:
-        rStep==="recall"?["Close the book. Recall dump on a blank doc, 5 to 8 minutes. Check what you missed."]:
-        ["Write a brief note: main idea, 1 to 2 concepts in your own words, one work connection."];
-      unitStepTasks.push({id:rKey,kind:"reading-step",rBookId:rBookId,rIdx:rIdx,step:rStep,
-        title:"[Reading] "+rLabel[rStep]+": "+rChap.name,
-        desc:rBook.title+(rBook.author?" by "+rBook.author:""),
-        type:"book",mins:rMins,isFirst:rStep==="prime",
-        steps:rSteps,ai:null,
-        done:t.completedSteps.includes(rKey)});
-    }
-  } else if(sid){
+  if(sid){
     var sp=getSP(sid);
     var units=getUnits(sid);
     if(units.length===0){
@@ -756,6 +631,45 @@ function buildQueue(){
   }
 
   tasks=tasks.concat(unitStepTasks);
+
+  // Reading track — its own persistent track in Up Next, independent of the
+  // skill rotation. Each chapter is a unit: Prime -> Consume (may span many
+  // sessions) -> Recall -> Write note. Recall and the note come at the END of
+  // the chapter. Tasks persist until checked, so reading continues across
+  // sessions; a book turn never consumes a skill slot.
+  var rdg=S.reading||{books:[],activeBookId:null};
+  var rBookId=rdg.activeBookId;
+  var rBook=rBookId?(rdg.books||[]).find(function(b){return b.id===rBookId;}):null;
+  if(rBook){
+    if(!S.readingProgress) S.readingProgress={};
+    if(!S.readingProgress[rBookId]) S.readingProgress[rBookId]={currentChapterIndex:0,chaptersCompleted:0};
+    var rIdx=S.readingProgress[rBookId].currentChapterIndex;
+    var rChapters=rBook.chapters||[];
+    if(rIdx<rChapters.length){
+      var rChap=rChapters[rIdx];
+      var RSTEPS=["prime","consume","recall","notes"];
+      var rLabel={prime:"Prime",consume:"Consume",recall:"Recall",notes:"Write note"};
+      var doneRSteps=RSTEPS.filter(function(s){return t.completedSteps.includes("reading-"+rBookId+"-"+rIdx+"-"+s);});
+      var lastR=doneRSteps.length>0?RSTEPS.indexOf(doneRSteps[doneRSteps.length-1]):-1;
+      var rChapNum=(rIdx+1)+"/"+rChapters.length;
+      for(var ri=lastR+1;ri<RSTEPS.length;ri++){
+        var rStep=RSTEPS[ri];
+        var rKey="reading-"+rBookId+"-"+rIdx+"-"+rStep;
+        var rMins=rStep==="consume"?rChap.est:rStep==="prime"?5:rStep==="recall"?10:15;
+        var rSteps=rStep==="prime"?
+          ["Scan chapter title and headings only, about 2 minutes.","Write: I expect this chapter to cover ___.","Open the chapter and start reading."]:
+          rStep==="consume"?["Read "+rChap.name+" at your own pace, across as many sessions as you need.","Flag question marks and exclamation marks as you go.","Mark this done only once you have finished the whole chapter."]:
+          rStep==="recall"?["Close the book. Recall dump on a blank doc, 5 to 8 minutes.","Check what you missed and note it."]:
+          ["Write a brief note: main idea, 1 to 2 concepts in your own words, one work connection."];
+        tasks.push({id:rKey,kind:"reading-step",rBookId:rBookId,rIdx:rIdx,step:rStep,
+          title:"[Reading] "+rLabel[rStep]+": "+rChap.name,
+          desc:rBook.title+(rBook.author?" by "+rBook.author:"")+" \u2014 chapter "+rChapNum,
+          type:"book",mins:rMins,isFirst:false,
+          steps:rSteps,ai:null,
+          done:t.completedSteps.includes(rKey)});
+      }
+    }
+  }
 
   // 4. Build session every 4 completed cycles across active batch
   var activeBatch=getActiveBatch();
@@ -978,9 +892,6 @@ function markReadingStep(rBookId,rIdx,step,taskId){
     if(!S.readingProgress[rBookId])S.readingProgress[rBookId]={currentChapterIndex:0,chaptersCompleted:0};
     S.readingProgress[rBookId].chaptersCompleted++;
     S.readingProgress[rBookId].currentChapterIndex=rIdx+1;
-    // Advance the rotation counter so the next slot returns to skill units
-    // instead of immediately being another book turn.
-    S.sessionCount++;
   }
   saveLocal(); renderToday(); renderReading(); renderSkillsAll();
 }
@@ -1072,6 +983,7 @@ function renderSkillsBatch(bi){
       {label:"Consolidate",done:sp.stageConsolidate,active:sp.stageApply&&!sp.stageConsolidate&&isCur}
     ];
     const stagesHtml=stages.map(s=>`<span class="stage-pip${s.done?" done":s.active?" active":''}">${s.label}</span>`).join("");
+    var moveOpts=S.batches.map(function(b,bj){return bj===bi?"":('<option value="'+bj+'">'+b.label+'</option>');}).join("");
     const div=document.createElement("div");div.className="skill-card"+(isCur?" is-current":"");
     div.innerHTML=`
       <div class="sk-top">
@@ -1079,12 +991,14 @@ function renderSkillsBatch(bi){
           <div class="sk-name">${sk.name}${isCur?'<span class="sk-tag">← active</span>':''}</div>
           ${sk.sub?`<div class="sk-sub">${sk.sub}</div>`:''}
         </div>
-        ${sk.resource?`<span class="sk-res">${sk.resource}</span>`:''}
       </div>
       <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
       <div class="stages-auto">${stagesHtml}</div>
       <div class="sk-acts">
         <button class="act" onclick="toggleNotes(this)">notes</button>
+        <button class="act" title="Move up" onclick="moveSkillInBatch(${bi},${si},-1)">\u2191</button>
+        <button class="act" title="Move down" onclick="moveSkillInBatch(${bi},${si},1)">\u2193</button>
+        <select class="sk-move" title="Move to another batch" onchange="moveSkillToBatch(${bi},${si},this.value)"><option value="">move to\u2026</option>${moveOpts}</select>
         ${S.batches[bi].id===S.activeBatchId?`<span style="font-size:10px;font-family:var(--mono);color:var(--text3);display:flex;align-items:center;gap:5px">priority <input type="range" min="0" max="5" value="${getSP(sk.id).priority}" style="width:64px;cursor:pointer;accent-color:var(--accent)" oninput="setPriority('${sk.id}',this.value)"> <span id="pri-${sk.id}">${getSP(sk.id).priority===0?"off":getSP(sk.id).priority}</span></span>`:""}
         <button class="act" style="margin-left:auto;color:var(--red)" onclick="removeSkill(${bi},${si})">remove</button>
       </div>
@@ -1119,6 +1033,20 @@ function toggleBatch(bi){document.getElementById("bb-"+bi).classList.toggle("hid
 function toggleNotes(btn){const w=btn.closest(".skill-card").querySelector(".notes-wrap");w.classList.toggle("open");btn.textContent=w.classList.contains("open")?"hide notes":"notes";}
 function saveSkNote(bi,si,v){S.batches[bi].skills[si].notes=v;saveLocal();}
 function addSkill(bi){const inp=document.getElementById("ai-"+bi);const name=inp.value.trim();if(!name)return;const id="s"+Date.now();S.batches[bi].skills.push({id,name,sub:"",resource:"",notes:""});inp.value="";saveLocal();renderSkillsBatch(bi);}
+function moveSkillInBatch(bi,si,dir){
+  var arr=S.batches[bi].skills; var nj=si+dir;
+  if(nj<0||nj>=arr.length) return;
+  var tmp=arr[si]; arr[si]=arr[nj]; arr[nj]=tmp;
+  saveLocal(); renderSkillsAll(); renderToday();
+}
+function moveSkillToBatch(bi,si,v){
+  if(v===""||v==null) return;
+  var bj=parseInt(v);
+  if(isNaN(bj)||bj===bi||bj<0||bj>=S.batches.length) return;
+  var sk=S.batches[bi].skills.splice(si,1)[0];
+  S.batches[bj].skills.push(sk);
+  saveLocal(); renderSkillsAll(); renderToday();
+}
 function removeSkill(bi,si){if(!confirm('Remove "'+S.batches[bi].skills[si].name+'"?'))return;S.batches[bi].skills.splice(si,1);saveLocal();renderSkillsBatch(bi);}
 
 // ─── READING ─────────────────────────────────────────────────────────────────
@@ -1255,7 +1183,7 @@ function renderUnits(){
     const sp=getSP(sk.id);
     const isCur=sk.id===S.activeSkillId;
     const isBook=sk.id===S.activeBookId;
-    const suggested=SUGGESTED_UNITS[sk.id];
+    const suggested=null;
     const div=document.createElement("div");div.className="unit-editor";
     const rows=units.map((u,i)=>{
       const cls=i<sp.currentUnitIndex?"u-done":i===sp.currentUnitIndex?"u-cur":"u-pend";
@@ -1321,11 +1249,7 @@ function delUnit(sid,idx){
   const sp=getSP(sid);if(sp.currentUnitIndex>idx)sp.currentUnitIndex--;
   saveLocal();renderUnits();
 }
-function loadSuggested(sid){
-  if(!S.skillUnits[sid])S.skillUnits[sid]=[];
-  S.skillUnits[sid]=[...SUGGESTED_UNITS[sid]];
-  saveLocal();renderUnits();renderToday();
-}
+/* loadSuggested removed */
 
 // ─── EXPORT ───────────────────────────────────────────────────────────────────
 function refreshExport(){const el=document.getElementById("export-area");if(el)el.textContent=JSON.stringify(S,null,2);}
